@@ -8,6 +8,13 @@ files to a quarantine directory, and can be run at login through a LaunchAgent.
 This repository is intentionally small and local-first. It does not contain credentials,
 tokens, private Codex data, or machine-specific paths.
 
+## Related Article
+
+Project Pezzos keeps the context for this investigation in
+[Quand Codex ralentit, regarder d'abord ~/.codex](https://projectpezzoscom.pages.dev/journal/codex-local-maintenance/).
+The article explains the local measurements, cleanup sequence, and caveats behind this
+helper.
+
 ## What It Does
 
 - Skips the run when Codex appears to be active.
