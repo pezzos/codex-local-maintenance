@@ -16,6 +16,35 @@ VERBOSE_LOG_RETENTION_DAYS="${CODEX_VERBOSE_LOG_RETENTION_DAYS:-3}"
 ARCHIVED_SESSION_RETENTION_DAYS="${CODEX_ARCHIVED_SESSION_RETENTION_DAYS:-$KEEP_DAYS}"
 QUARANTINE_RETENTION_DAYS="${CODEX_QUARANTINE_RETENTION_DAYS:-30}"
 MAINTENANCE_LOG_RETENTION_DAYS="${CODEX_MAINTENANCE_LOG_RETENTION_DAYS:-30}"
+DRY_RUN=0
+
+usage() {
+  cat <<'USAGE'
+Usage: codex-maintenance.sh [--dry-run]
+
+Options:
+  --dry-run   Inspect what would be targeted without modifying Codex files.
+  -h, --help  Show this help.
+USAGE
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'Unknown option: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
 
 mkdir -p "$LOG_DIR" "$QUARANTINE_ROOT"
 
@@ -40,6 +69,26 @@ if [ ! -d "$CODEX_HOME" ]; then
 fi
 
 log "Starting Codex maintenance for $CODEX_HOME"
+
+if [ "$DRY_RUN" -eq 1 ]; then
+  log "Dry run enabled; no SQLite maintenance, backups, moves, or deletions will run."
+  du -sh "$CODEX_HOME" >> "$LOG_FILE" 2>&1 || true
+  for db in logs_2.sqlite state_5.sqlite; do
+    if [ -f "$CODEX_HOME/$db" ]; then
+      ls -lh "$CODEX_HOME"/"$db"* >> "$LOG_FILE" 2>&1 || true
+    else
+      log "$db not found"
+    fi
+  done
+  if [ -d "$CODEX_HOME/archived_sessions" ]; then
+    archived_count=$(find "$CODEX_HOME/archived_sessions" -type f -name '*.jsonl' -mtime +"$ARCHIVED_SESSION_RETENTION_DAYS" | wc -l | tr -d ' ')
+    log "Would quarantine $archived_count archived session(s) older than $ARCHIVED_SESSION_RETENTION_DAYS days."
+  else
+    log "archived_sessions directory not found"
+  fi
+  log "Dry run finished."
+  exit 0
+fi
 
 mkdir -p "$BACKUP_DIR"
 for file in "$CODEX_HOME"/logs_2.sqlite*(N) "$CODEX_HOME"/state_5.sqlite*(N); do

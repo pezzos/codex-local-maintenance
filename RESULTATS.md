@@ -1,17 +1,19 @@
-# Resultats
+# Results
 
-## Status
+## Context
 
-`sanitized-summary`
+- Environment: one local macOS Codex Desktop setup.
+- Scope: local `~/.codex` size, SQLite logs, WAL files, and archived JSONL sessions.
+- Public package: sanitized script, LaunchAgent template, and rounded measurements.
+- Exclusions: no raw logs, session files, database contents, usernames, absolute home
+  paths, hostnames, or tokens.
 
-This repository packages a local maintenance script and a macOS LaunchAgent template.
-It does not create tunnels, DNS records, cloud resources, containers, or public runtime
-surfaces.
+## Question Tested
 
-All measurements below are rounded investigation notes. No raw logs, session files,
-database contents, usernames, absolute home paths, hostnames, or tokens are included.
+> Can local Codex state bloat be reduced cautiously without deleting active history
+> directly?
 
-## What Was Tested
+## Method
 
 - A local cleanup was performed before this repository was extracted.
 - The script logic was anonymized and parameterized for public sharing.
@@ -41,26 +43,24 @@ After cleanup:
 - quarantined archived sessions: `1,259` files, about `4.5 GB`
 - broad aggregation over `logs_2.sqlite`: `0.09s`
 
-## What Was Not Tested
+## What This Shows
+
+- The cleanup removed about `8.7 GB` from the local Codex directory in this environment.
+- The largest visible wins came from old archived sessions and SQLite log/WAL size.
+- Moving old sessions to quarantine gave a safer rollback path than direct deletion.
+
+## What This Does Not Prove
 
 - Running the public template on another Mac.
 - Recovery from every possible Codex database shape.
 - Long-term recurring LaunchAgent behavior across many logins.
 - Whether this improves every form of perceived Codex latency.
 
-## Allowed Conclusion
+## Decision
 
 The local cleanup removed a measurable amount of disk bloat and reduced one broad log
 aggregation from `13.96s` to `0.09s` in this environment. The helper is a cautious
 maintenance pattern, not a universal Codex performance fix.
-
-## Public Repo Review
-
-- Public GitHub repo creation requires a final secret/path scan before push.
-- A review pass flagged that result notes should stay sanitized, not copied from raw
-  machine output.
-- This file is therefore a rounded summary, not a terminal log or complete local
-  evidence dump.
 
 ## Final Public Resource State
 

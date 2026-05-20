@@ -47,6 +47,15 @@ Override any default by exporting the environment variable before running the sc
 
 ## Manual Run
 
+Preview the targets first:
+
+```sh
+chmod +x bin/codex-maintenance.sh
+./bin/codex-maintenance.sh --dry-run
+```
+
+Apply the maintenance only after reviewing the log:
+
 ```sh
 chmod +x bin/codex-maintenance.sh
 ./bin/codex-maintenance.sh
@@ -104,6 +113,8 @@ The uninstall command does not delete quarantined sessions or maintenance logs.
 
 - Close Codex before running maintenance. The script has a process guard, but it is
   still better to run it when Codex is not active.
+- Run `./bin/codex-maintenance.sh --dry-run` first to inspect target files and archived
+  session counts without modifying Codex state.
 - Archived sessions are moved to quarantine first, not deleted immediately.
 - SQLite state and the session index are copied to `CODEX_BACKUP_ROOT` before cleanup.
 - Review the retention windows before installing the LaunchAgent.
@@ -114,6 +125,14 @@ The uninstall command does not delete quarantined sessions or maintenance logs.
 
 See `docs/investigation-notes.md` for the measurements that motivated this helper.
 See `RESULTATS.md` for the bounded evidence and caveats behind the public package.
+
+## Limits
+
+- The public script has not been validated across every Codex Desktop state shape.
+- The LaunchAgent install remains manual; an installer/uninstaller wrapper would make
+  this easier to use.
+- The local measurements show one concrete cleanup result, not a universal performance
+  guarantee.
 
 ## Public Repo Check
 
