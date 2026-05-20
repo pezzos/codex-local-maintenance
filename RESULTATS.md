@@ -16,6 +16,8 @@ database contents, usernames, absolute home paths, hostnames, or tokens are incl
 - A local cleanup was performed before this repository was extracted.
 - The script logic was anonymized and parameterized for public sharing.
 - The LaunchAgent was converted from a machine-specific plist to a template.
+- The public script keeps the original flow: timestamped backup, SQLite cleanup, state
+  compaction, and quarantine of old archived sessions.
 - No credentials, tokens, private session files, or local Codex databases are included.
 
 ## Measurements From The Local Cleanup

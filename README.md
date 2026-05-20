@@ -12,6 +12,8 @@ tokens, private Codex data, or machine-specific paths.
 
 - Skips the run when Codex appears to be active.
 - Uses a lock directory so two maintenance runs do not overlap.
+- Backs up `logs_2.sqlite*`, `state_5.sqlite*`, and `session_index.jsonl` before
+  mutating local Codex state.
 - Runs SQLite checkpoint, retention cleanup, `VACUUM`, and `PRAGMA optimize` on
   `logs_2.sqlite`.
 - Runs checkpoint, `VACUUM`, and `PRAGMA optimize` on `state_5.sqlite`.
@@ -25,7 +27,9 @@ tokens, private Codex data, or machine-specific paths.
 | --- | --- |
 | `CODEX_HOME` | `$HOME/.codex` |
 | `CODEX_MAINTENANCE_LOG_DIR` | `$HOME/Library/Logs/CodexMaintenance` |
+| `CODEX_BACKUP_ROOT` | `$HOME/Documents/Codex/codex-maintenance-backups` |
 | `CODEX_QUARANTINE_ROOT` | `$HOME/Documents/Codex/codex-archived-sessions-quarantine` |
+| `CODEX_KEEP_DAYS` | `14` |
 | `CODEX_LOG_RETENTION_DAYS` | `14` |
 | `CODEX_VERBOSE_LOG_RETENTION_DAYS` | `3` |
 | `CODEX_ARCHIVED_SESSION_RETENTION_DAYS` | `14` |
@@ -94,6 +98,7 @@ The uninstall command does not delete quarantined sessions or maintenance logs.
 - Close Codex before running maintenance. The script has a process guard, but it is
   still better to run it when Codex is not active.
 - Archived sessions are moved to quarantine first, not deleted immediately.
+- SQLite state and the session index are copied to `CODEX_BACKUP_ROOT` before cleanup.
 - Review the retention windows before installing the LaunchAgent.
 - Keep a backup if local Codex history is important to you.
 - Inspect `CODEX_QUARANTINE_ROOT` before deleting old quarantine batches manually.

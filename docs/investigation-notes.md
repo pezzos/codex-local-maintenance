@@ -36,6 +36,8 @@ The cleanup was done while Codex was closed:
 
 1. Read-only inspection of file sizes, SQLite tables, row counts, WAL files, and
    session directories.
+1. Backup of `logs_2.sqlite*`, `state_5.sqlite*`, and `session_index.jsonl` to a
+   timestamped directory outside the Codex local state directory.
 1. `wal_checkpoint(TRUNCATE)` on SQLite databases.
 1. Deletion of old logs.
 1. More aggressive deletion of old `TRACE`, `DEBUG`, and `INFO` logs.

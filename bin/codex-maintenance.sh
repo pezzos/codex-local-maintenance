@@ -3,14 +3,17 @@ set -u
 
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
 LOG_DIR="${CODEX_MAINTENANCE_LOG_DIR:-$HOME/Library/Logs/CodexMaintenance}"
+BACKUP_ROOT="${CODEX_BACKUP_ROOT:-$HOME/Documents/Codex/codex-maintenance-backups}"
 QUARANTINE_ROOT="${CODEX_QUARANTINE_ROOT:-$HOME/Documents/Codex/codex-archived-sessions-quarantine}"
 LOCK_DIR="${TMPDIR:-/tmp}/codex-maintenance.lock"
 RUN_ID="$(date +%Y-%m-%d-%H%M%S)"
 LOG_FILE="$LOG_DIR/$RUN_ID.log"
+BACKUP_DIR="$BACKUP_ROOT/$RUN_ID"
 
-LOG_RETENTION_DAYS="${CODEX_LOG_RETENTION_DAYS:-14}"
+KEEP_DAYS="${CODEX_KEEP_DAYS:-${KEEP_DAYS:-14}}"
+LOG_RETENTION_DAYS="${CODEX_LOG_RETENTION_DAYS:-$KEEP_DAYS}"
 VERBOSE_LOG_RETENTION_DAYS="${CODEX_VERBOSE_LOG_RETENTION_DAYS:-3}"
-ARCHIVED_SESSION_RETENTION_DAYS="${CODEX_ARCHIVED_SESSION_RETENTION_DAYS:-14}"
+ARCHIVED_SESSION_RETENTION_DAYS="${CODEX_ARCHIVED_SESSION_RETENTION_DAYS:-$KEEP_DAYS}"
 QUARANTINE_RETENTION_DAYS="${CODEX_QUARANTINE_RETENTION_DAYS:-30}"
 MAINTENANCE_LOG_RETENTION_DAYS="${CODEX_MAINTENANCE_LOG_RETENTION_DAYS:-30}"
 
@@ -37,6 +40,15 @@ if [ ! -d "$CODEX_HOME" ]; then
 fi
 
 log "Starting Codex maintenance for $CODEX_HOME"
+
+mkdir -p "$BACKUP_DIR"
+for file in "$CODEX_HOME"/logs_2.sqlite*(N) "$CODEX_HOME"/state_5.sqlite*(N); do
+  cp "$file" "$BACKUP_DIR/" 2>/dev/null || log "Could not back up: $file"
+done
+if [ -f "$CODEX_HOME/session_index.jsonl" ]; then
+  cp "$CODEX_HOME/session_index.jsonl" "$BACKUP_DIR/" 2>/dev/null || log "Could not back up session_index.jsonl"
+fi
+log "Backed up SQLite state and session index to $BACKUP_DIR"
 
 if [ -f "$CODEX_HOME/logs_2.sqlite" ]; then
   log "Maintaining logs_2.sqlite"
