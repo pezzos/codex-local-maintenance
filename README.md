@@ -1,0 +1,112 @@
+# Codex Local Maintenance
+
+Small macOS maintenance helper for local Codex Desktop state.
+
+It checkpoints and compacts Codex SQLite databases, moves old archived session JSONL
+files to a quarantine directory, and can be run at login through a LaunchAgent.
+
+This repository is intentionally small and local-first. It does not contain credentials,
+tokens, private Codex data, or machine-specific paths.
+
+## What It Does
+
+- Skips the run when Codex appears to be active.
+- Uses a lock directory so two maintenance runs do not overlap.
+- Runs SQLite checkpoint, retention cleanup, `VACUUM`, and `PRAGMA optimize` on
+  `logs_2.sqlite`.
+- Runs checkpoint, `VACUUM`, and `PRAGMA optimize` on `state_5.sqlite`.
+- Moves archived `*.jsonl` sessions older than the configured retention window to a
+  quarantine directory.
+- Deletes old maintenance logs and old quarantine batches after their retention window.
+
+## Defaults
+
+| Setting | Default |
+| --- | --- |
+| `CODEX_HOME` | `$HOME/.codex` |
+| `CODEX_MAINTENANCE_LOG_DIR` | `$HOME/Library/Logs/CodexMaintenance` |
+| `CODEX_QUARANTINE_ROOT` | `$HOME/Documents/Codex/codex-archived-sessions-quarantine` |
+| `CODEX_LOG_RETENTION_DAYS` | `14` |
+| `CODEX_VERBOSE_LOG_RETENTION_DAYS` | `3` |
+| `CODEX_ARCHIVED_SESSION_RETENTION_DAYS` | `14` |
+| `CODEX_QUARANTINE_RETENTION_DAYS` | `30` |
+| `CODEX_MAINTENANCE_LOG_RETENTION_DAYS` | `30` |
+
+Override any default by exporting the environment variable before running the script.
+
+## Manual Run
+
+```sh
+chmod +x bin/codex-maintenance.sh
+./bin/codex-maintenance.sh
+```
+
+The script writes timestamped logs to `CODEX_MAINTENANCE_LOG_DIR`.
+
+## Install As A macOS LaunchAgent
+
+1. Copy the script somewhere stable:
+
+   ```sh
+   mkdir -p "$HOME/bin"
+   cp bin/codex-maintenance.sh "$HOME/bin/codex-maintenance.sh"
+   chmod +x "$HOME/bin/codex-maintenance.sh"
+   ```
+
+2. Copy and edit the LaunchAgent template:
+
+   ```sh
+   cp launchagents/com.example.codex-maintenance.plist.template \
+     "$HOME/Library/LaunchAgents/com.example.codex-maintenance.plist"
+   ```
+
+3. Replace these placeholders in the copied plist:
+
+   - `__HOME__`
+   - `com.example.codex-maintenance`
+
+4. Load it:
+
+   ```sh
+   launchctl bootstrap "gui/$(id -u)" \
+     "$HOME/Library/LaunchAgents/com.example.codex-maintenance.plist"
+   launchctl enable "gui/$(id -u)/com.example.codex-maintenance"
+   ```
+
+5. Run once through launchd if you want to test it immediately:
+
+   ```sh
+   launchctl kickstart -k "gui/$(id -u)/com.example.codex-maintenance"
+   ```
+
+## Uninstall
+
+```sh
+launchctl bootout "gui/$(id -u)" \
+  "$HOME/Library/LaunchAgents/com.example.codex-maintenance.plist"
+rm "$HOME/Library/LaunchAgents/com.example.codex-maintenance.plist"
+```
+
+The uninstall command does not delete quarantined sessions or maintenance logs.
+
+## Safety Notes
+
+- Close Codex before running maintenance. The script has a process guard, but it is
+  still better to run it when Codex is not active.
+- Archived sessions are moved to quarantine first, not deleted immediately.
+- Review the retention windows before installing the LaunchAgent.
+- Keep a backup if local Codex history is important to you.
+- Inspect `CODEX_QUARANTINE_ROOT` before deleting old quarantine batches manually.
+
+## Investigation Notes
+
+See `docs/investigation-notes.md` for the measurements that motivated this helper.
+See `RESULTATS.md` for the bounded evidence and caveats behind the public package.
+
+## Public Repo Check
+
+Before pushing this repository publicly, run:
+
+```sh
+./scripts/credential-scan.sh
+```
